@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Admin Suara JKN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-6">
+
+  <h1 class="text-3xl font-bold mb-6 text-center text-blue-700">Dashboard Admin Suara JKN</h1>
+
+  <div id="keluhanList" class="max-w-6xl mx-auto space-y-4"></div>
+
+  <script>
+    const keluhanList = document.getElementById('keluhanList');
+
+    async function fetchKeluhan() {
+      try {
+        const res = await fetch('http://localhost:3000/keluhan');
+        const data = await res.json();
+        keluhanList.innerHTML = '';
+
+        data.forEach(k => {
+          const div = document.createElement('div');
+          div.className = 'bg-white p-4 rounded shadow';
+
+          div.innerHTML = `
+            <p><strong>Nama:</strong> ${k.nama}</p>
+            <p><strong>No HP:</strong> ${k.nohp}</p>
+            <p><strong>Jenis Kelamin:</strong> ${k.jenisKelamin}</p>
+            <p><strong>Lokasi Puskesmas:</strong> ${k.lokasiPuskesmas}</p>
+            <p><strong>Tujuan Keluhan:</strong> ${k.tujuanKeluhan}</p>
+            <p><strong>Keluhan:</strong> ${k.keluhan}</p>
+            <p><strong>Status:</strong> <span id="status-${k._id}">${k.status}</span></p>
+            <div class="mt-2 flex gap-2">
+              <button onclick="updateStatus('${k._id}','proses')" class="bg-yellow-400 px-3 py-1 rounded">Proses</button>
+              <button onclick="updateStatus('${k._id}','selesai')" class="bg-green-500 px-3 py-1 rounded text-white">Selesai</button>
+              <button onclick="deleteKeluhan('${k._id}')" class="bg-red-500 px-3 py-1 rounded text-white">Hapus</button>
+              <button onclick="sendEmail('${k._id}')" class="bg-blue-500 px-3 py-1 rounded text-white">Kirim Email</button>
+            </div>
+          `;
+
+          keluhanList.appendChild(div);
+        });
+      } catch (err) {
+        console.error('Gagal ambil data keluhan:', err);
+      }
+    }
+
+    async function updateStatus(id, status) {
+      try {
+        const res = await fetch(`http://localhost:3000/keluhan/${id}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        const result = await res.json();
+        if(res.ok) document.getElementById(`status-${id}`).textContent = status;
+        alert(result.message || 'Status diperbarui');
+      } catch (err) {
+        alert('Gagal update status');
+      }
+    }
+
+    async function deleteKeluhan(id) {
+      if(!confirm('Yakin hapus keluhan ini?')) return;
+      try {
+        const res = await fetch(`http://localhost:3000/keluhan/${id}`, { method: 'DELETE' });
+        const result = await res.json();
+        if(res.ok) fetchKeluhan();
+        alert(result.message || 'Keluhan dihapus');
+      } catch (err) {
+        alert('Gagal hapus keluhan');
+      }
+    }
+
+    async function sendEmail(id) {
+      if(!confirm('Kirim keluhan ini ke email tujuan?')) return;
+      try {
+        const res = await fetch(`http://localhost:3000/keluhan/${id}/email`, { method: 'POST' });
+        const result = await res.json();
+        if(res.ok) alert(result.message);
+        else alert(result.error || 'Gagal kirim email');
+      } catch(err) {
+        alert('Gagal kirim email');
+      }
+    }
+
+    fetchKeluhan();
+    setInterval(fetchKeluhan, 5000); // refresh setiap 5 detik
+  </script>
+
+</body>
+</html>
